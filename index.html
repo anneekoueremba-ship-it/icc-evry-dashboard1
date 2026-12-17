@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICC Evry-Courcouronnes · Tableau de bord 2026</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛪</text></svg>">
+<script src="vendor/d3.min.js"></script>
+<style>
+:root{--icc-deep:#0f0540;--icc-purple:#38227f;--icc-blue:#017bc8;--icc-gold:#feb753;--icc-cyan:#00c9e8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-serif:Georgia,"Times New Roman",serif;--bg:#050228;--panel:rgba(255,255,255,.08);--solid:#120a45;--fg:#fff;--fg-muted:rgba(255,255,255,.6);--border:rgba(255,255,255,.14);--grid:rgba(255,255,255,.1);--axis:rgba(255,255,255,.25);--ok:#53c556;--bad:#eb6263;--radius:10px;--gap:16px;--pad:20px}
+*{box-sizing:border-box;margin:0}body{font-family:var(--font-sans);background:var(--bg);color:var(--fg);line-height:1.5}
+.db{max-width:1180px;margin:0 auto;padding:var(--gap)}
+.hero{background:linear-gradient(135deg,var(--icc-deep) 0%,var(--icc-purple) 40%,var(--icc-blue) 100%);border-radius:var(--radius);padding:28px 32px 24px;margin-bottom:var(--gap);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40%;right:-10%;width:50%;height:180%;background:radial-gradient(ellipse,rgba(254,183,83,.15) 0%,transparent 70%);pointer-events:none}
+.hero-row{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
+.hero-logo{width:56px;height:56px;border-radius:10px;object-fit:contain;flex-shrink:0}
+.hero h1{font-family:var(--font-serif);font-weight:400;font-size:clamp(1.2rem,3vw,1.6rem);color:#fff}
+.hero h1 em{font-style:normal;color:var(--icc-gold)}
+.hero .sub{color:rgba(255,255,255,.7);font-size:.8rem;margin:6px 0 0}
+.hero .lead{font-size:.95rem;margin:14px 0 0;line-height:1.5;color:rgba(255,255,255,.92);position:relative;z-index:1}
+h2{font-size:1.1rem;font-weight:600;margin:0 0 2px}
+.sub{color:var(--fg-muted);font-size:.78rem;margin:0 0 var(--gap)}
+.filters{display:flex;flex-wrap:wrap;align-items:end;gap:var(--gap);padding:var(--pad);border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);margin-bottom:var(--gap)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--fg-muted)}
+.fld select{font:inherit;font-size:.85rem;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--solid);color:var(--fg)}
+.chk{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--fg);padding-bottom:6px}
+.btn{font:inherit;font-size:.78rem;padding:6px 14px;border:1px solid var(--icc-cyan);border-radius:6px;background:transparent;color:var(--icc-cyan);cursor:pointer;transition:background .15s,color .15s}
+.btn:hover{background:var(--icc-cyan);color:#0f0540}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:.78rem;padding:6px 12px;border:0;background:transparent;color:var(--fg-muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--icc-cyan);color:#0f0540}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:var(--pad);border-top:3px solid var(--icc-cyan)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:var(--pad);margin-bottom:var(--gap)}
+.kl{font-size:.72rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:.03em}
+.kv{font-family:var(--font-serif);font-size:2.2rem;line-height:1.15;margin:4px 0 2px;color:var(--icc-cyan)}
+.kd{font-size:.72rem;color:var(--fg-muted);min-height:1.3em}
+.kd.good{color:var(--ok)}.kd.bad{color:var(--bad)}
+.kh{font-size:.72rem;color:var(--fg-muted);margin-top:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.two .card{margin-bottom:0}
+.two{align-items:start}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.box{min-height:200px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.72rem;color:var(--fg-muted);margin:6px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.vz-wrap{position:relative}.vz-svg{display:block;max-width:100%}
+.vz-grid{stroke:var(--grid);stroke-width:1}.vz-axis{stroke:var(--axis);stroke-width:1}
+.vz-tick{fill:var(--fg-muted);font-size:11px}
+.vz-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.vz-ref{stroke:var(--axis);stroke-width:1.5;stroke-dasharray:6 4}
+.vz-reflab{fill:var(--fg-muted);font-size:11px}
+.vz-dot{stroke:var(--solid);stroke-width:2}
+.vz-out{fill:none;stroke:var(--icc-gold);stroke-width:2}
+.vz-cross{stroke:var(--axis);stroke-width:1}
+.vz-col{transition:opacity .15s}.vz-dim{opacity:.4}
+.vz-tip{position:absolute;pointer-events:none;z-index:5;background:rgba(15,5,64,.95);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.4);border-radius:8px;padding:8px 10px;font-size:.72rem;white-space:nowrap}
+.vz-tip-t{color:var(--fg-muted);margin-bottom:4px}
+.vz-tip-r{display:flex;align-items:center;gap:6px;line-height:1.5}
+.vz-tip-r i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.vz-tip-r b{font-weight:600;color:var(--fg)}
+.vz-tip-r span{color:var(--fg-muted)}
+.mn-row{display:grid;grid-template-columns:minmax(120px,1.6fr) minmax(90px,1fr) auto;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:.72rem}
+.mn-track{display:flex;height:8px}.mn-half{flex:1;display:flex}
+.mn-half.neg{justify-content:flex-end}.mn-half i{display:block;height:8px}
+.mn-half.neg i{background:var(--bad);border-radius:4px 0 0 4px}
+.mn-half.pos i{background:var(--ok);border-radius:0 4px 4px 0}
+.mn-val{text-align:right;white-space:nowrap;color:var(--fg-muted)}.mn-val b.bad{color:var(--bad)}.mn-val b.good{color:var(--ok)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.72rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--fg-muted);font-weight:600}
+ul.q{margin:8px 0 0;padding-left:18px;font-size:.72rem;line-height:1.6}
+details{margin-bottom:var(--gap)}summary{cursor:pointer;font-weight:600}
+.note{font-size:.72rem;color:var(--fg-muted);line-height:1.6}
+.footer{text-align:center;font-size:.72rem;color:var(--fg-muted);margin:var(--gap) 0;padding-top:var(--pad);border-top:1px solid var(--border)}
+@media print{.filters{display:none}.hero{background:var(--icc-deep)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="db">
+  <div class="hero">
+    <div class="hero-row">
+      <img class="hero-logo" src="data/icc-logo.png" alt="Logo ICC">
+      <div>
+        <h1>Impact Centre Chrétien <em>Evry-Courcouronnes</em></h1>
+        <p class="sub">Suivi des activités 2026 · Janvier à Novembre</p>
+      </div>
+    </div>
+    <p class="lead" id="takeaway">—</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <label class="fld">Du mois
+      <select id="f-from" aria-label="Premier mois">
+        <option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option><option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option><option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option><option value="10">Octobre</option><option value="11">Novembre</option>
+      </select></label>
+    <label class="fld">Au mois
+      <select id="f-to" aria-label="Dernier mois">
+        <option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option><option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option><option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option><option value="10">Octobre</option><option value="11">Novembre</option>
+      </select></label>
+    <label class="fld">Indicateur
+      <select id="f-metric" aria-label="Indicateur de la courbe">
+        <option value="tot">Assistance totale</option><option value="ad">Adultes</option><option value="en">Enfants</option><option value="vi">Nouveaux visiteurs</option><option value="sa">Appel du salut</option>
+      </select></label>
+    <div class="fld">Vue
+      <div class="seg" role="group"><button type="button" data-g="week" aria-pressed="true">Semaine</button><button type="button" data-g="month" aria-pressed="false">Mois</button></div></div>
+    <label class="chk"><input type="checkbox" id="f-excl"> Écarter le pic</label>
+    <button type="button" class="btn" id="f-reset">Réinitialiser</button>
+  </div>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi"><div class="kl">Assistance moyenne</div><div class="kv" id="v_moy">—</div><div class="kd" id="d_moy">—</div><div class="kh">personnes par dimanche</div></div>
+    <div class="kpi"><div class="kl">Pic d'assistance</div><div class="kv" id="v_pic">—</div><div class="kd" id="d_pic">—</div><div class="kh">semaine la plus fréquentée</div></div>
+    <div class="kpi"><div class="kl">Part des enfants</div><div class="kv" id="v_enf">—</div><div class="kd" id="d_enf">—</div><div class="kh">des personnes présentes</div></div>
+    <div class="kpi"><div class="kl">Nouveaux visiteurs</div><div class="kv" id="v_vi">—</div><div class="kd" id="d_vi">—</div><div class="kh">sur la période</div></div>
+    <div class="kpi"><div class="kl">Appel du salut</div><div class="kv" id="v_sa">—</div><div class="kd" id="d_sa">—</div><div class="kh">réponses en fin de culte</div></div>
+    <div class="kpi"><div class="kl">Baptisés</div><div class="kv" id="v_bap">—</div><div class="kd" id="d_bap">—</div><div class="kh">sur la période</div></div>
+    <div class="kpi"><div class="kl">STAR (bénévoles)</div><div class="kv" id="v_star">—</div><div class="kd" id="d_star">—</div><div class="kh">effectif total</div></div>
+    <div class="kpi"><div class="kl">Familles d'impact</div><div class="kv" id="v_fi">—</div><div class="kd" id="d_fi">—</div><div class="kh">dernier relevé</div></div>
+  </section>
+
+  <section class="card" id="evolution">
+    <h2 id="main_title">—</h2>
+    <p class="sub">La ligne en pointillés est la moyenne. Cercle doré = pic exceptionnel. Cliquez sur un mois pour voir ses semaines.</p>
+    <div class="box" id="chart_main">—</div>
+  </section>
+
+  <div class="two">
+    <section class="card" id="att">
+      <h2>Adultes et enfants au culte</h2>
+      <p class="sub">Moyenne par dimanche, par mois.</p>
+      <div class="legend"><span><i class="sw" id="sw0"></i>Adultes</span><span><i class="sw" id="sw1"></i>Enfants</span></div>
+      <div class="box" id="chart_att">—</div>
+    </section>
+    <section class="card" id="nouveaux">
+      <h2>Nouveaux et décisions de salut</h2>
+      <p class="sub">Total par mois.</p>
+      <div class="legend"><span><i class="sw" id="sw2"></i>Nouveaux visiteurs</span><span><i class="sw" id="sw4"></i>Appel du salut</span></div>
+      <div class="box" id="chart_new">—</div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="card" id="star_sec">
+      <h2>Effectif de STAR par mois</h2>
+      <p class="sub">Nombre total de STAR relevé chaque mois.</p>
+      <div class="box" id="chart_star">—</div>
+    </section>
+    <section class="card" id="ministeres">
+      <h2>STAR par ministère</h2>
+      <p class="sub">Écart entre janvier et le dernier relevé.</p>
+      <div id="list_min">—</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Points d'attention</h2>
+    <p class="sub">Détectés automatiquement.</p>
+    <ul class="q" id="list_quality"></ul>
+  </section>
+
+  <details>
+    <summary>Détail semaine par semaine</summary>
+    <div class="tw card">
+      <table>
+        <thead><tr><th>Semaine</th><th>Total</th><th>Adultes</th><th>Enfants</th><th>Cultes</th><th>Visiteurs</th><th>Salut</th><th>Baptêmes</th></tr></thead>
+        <tbody id="tbody_weeks"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>Définitions et limites</summary>
+    <div class="note">
+      <p><b>Assistance</b> : moyenne par culte du dimanche. <b>Nouveaux visiteurs</b> : comptés en fin de culte. <b>Part des enfants</b> : enfants / (adultes + enfants). <b>Écart</b> : comparaison avec la période précédente de même durée.</p>
+      <p>Non renseigné : YouTube, colis solidaires, heures de prière. Sorties d'évangélisation : mars (4) et avril (1) uniquement. Cultes/dimanche : non saisi de mars à mai. Familles d'impact : janvier à mars seulement.</p>
+    </div>
+  </details>
+
+  <div class="footer">Impact Centre Chrétien Evry-Courcouronnes · 3 rue de la Mare Neuve, 91080 Évry-Courcouronnes</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
